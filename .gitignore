@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# IDE (à la racine, au cas où tu ouvres le projet entier)
+.idea/
+.vscode/
+*.iml
+
+# Secrets / config locale
+.env
+*.local.properties
+
+# Logs
+*.log
