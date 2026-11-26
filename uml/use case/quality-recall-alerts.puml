@@ -1,0 +1,46 @@
+@startuml uc3-quality-recall-alerts
+title Use cases 3/4 — Quality, recall & alerts
+left to right direction
+
+actor "Regulatory /\nQuality Officer" as QO
+actor "Administrator" as Admin
+actor "Regional Planner" as Planner
+actor "Pharmacist /\nSite Manager" as Pharm
+actor "Scheduler" as Scheduler <<system>>
+
+rectangle "Supply Chain Command Center" {
+  usecase "Trace batch across\nthe network" as UC_Trace
+  usecase "Open quality issue" as UC_Issue
+  usecase "Quarantine batch" as UC_Quarantine
+  usecase "Close quality issue" as UC_Close
+  usecase "Trigger network-wide recall" as UC_Recall
+  usecase "Notify users" as UC_Notify
+  usecase "Acknowledge recall\n(stock withdrawn)" as UC_AckRecall
+  usecase "Generate low-stock &\nnear-expiry alerts" as UC_Gen
+  usecase "Acknowledge alert" as UC_AckAlert
+}
+
+QO --> UC_Trace
+QO --> UC_Issue
+QO --> UC_Quarantine
+QO --> UC_Close
+QO --> UC_Recall
+Admin --> UC_Trace
+Admin --> UC_AckAlert
+
+UC_Quarantine .> UC_Issue : <<extend>>
+UC_Recall ..> UC_Trace : <<include>>
+UC_Recall ..> UC_Notify : <<include>>
+UC_Gen ..> UC_Notify : <<include>>
+
+UC_AckRecall <-- Pharm
+UC_AckAlert <-- Pharm
+UC_AckAlert <-- Planner
+UC_Gen <-- Scheduler
+
+note right of UC_Recall
+  Only the Quality Officer can trigger it.
+  Recall is complete when every affected
+  site has acknowledged it.
+end note
+@enduml
