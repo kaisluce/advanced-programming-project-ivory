@@ -1,0 +1,17 @@
+{
+  "name": "server-database",
+  "private": true,
+  "description": "Migrations de la base PostgreSQL du serveur avec Prisma. Le code Java n'utilise pas Prisma.",
+  "scripts": {
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:status": "prisma migrate status",
+    "db:reset": "prisma migrate reset",
+    "db:format": "prisma format",
+    "db:studio": "prisma studio"
+  },
+  "devDependencies": {
+    "dotenv": "^18.0.10",
+    "prisma": "^7.10.1"
+  }
+}
