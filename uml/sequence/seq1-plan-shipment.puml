@@ -1,0 +1,81 @@
+@startuml seq1-plan-shipment
+title Sequence 1 — Plan a shipment (FEFO allocation + transport recommendation)
+autonumber
+
+actor "Regional Planner" as Planner
+participant "Web frontend" as UI
+participant "ShipmentController" as Ctrl
+participant "ShipmentService" as Svc
+participant "StockAllocationService" as Alloc
+participant "TransportRecommendationService" as Reco
+participant "Repositories" as Repo
+participant "AuditService" as Audit
+participant "GlobalExceptionHandler" as GEH
+
+Planner -> UI : select order, click "Plan shipment"
+UI -> Ctrl : POST /api/shipments {orderId}
+note right of Ctrl
+  JWT checked by Spring Security (401 if missing / invalid)
+  @PreAuthorize("hasRole('REGIONAL_PLANNER')") (403 otherwise)
+end note
+Ctrl -> Ctrl : validate request DTO (@Valid)\n400 Bad Request if invalid
+Ctrl -> Svc : planShipment(orderId, currentUser)
+note right of Svc
+  planShipment() is @Transactional:
+  if any exception is thrown, nothing is saved
+end note
+Svc -> Repo : findOrder(orderId)
+Repo --> Svc : order
+Svc -> Svc : check order exists, is SUBMITTED\nand is in planner's region
+
+break order not found / not SUBMITTED / outside planner's region
+  Svc -->> GEH : throw OrderNotFoundException\n/ OrderNotPlannableException\n/ OutOfScopeException
+  GEH --> UI : 404 / 409 / 403 {code, message}
+  note right of GEH
+    @RestControllerAdvice: exceptions propagate
+    up the call stack and Spring MVC hands them
+    to this handler. JSON {code, message},
+    never a stack trace.
+  end note
+end
+
+Svc -> Alloc : allocateFefo(orderLines, region)
+loop for each order line
+  Alloc -> Repo : findAvailableStock(product, region)\nORDER BY batch.expiryDate ASC
+  Repo --> Alloc : stock items (RELEASED batches only,\nquantity - reservedQuantity > 0)
+  Alloc -> Alloc : skip batches expiring before\nrequiredBy + minimum shelf life
+  Alloc -> Alloc : take oldest-expiring first\nuntil quantity is covered
+end
+Alloc --> Svc : allocations (batch, origin DC, qty)
+
+break stock not sufficient for at least one line
+  Svc -->> GEH : throw InsufficientStockException
+  GEH --> UI : 409 Conflict {code, message}
+end
+
+Svc -> Reco : recommend(order, allocations)
+Reco -> Repo : findActiveTransportOptions()
+Repo --> Reco : options
+Reco -> Reco : filter: ETA (now + leadTime) <= requiredBy
+Reco -> Reco : filter: coldChainCapable\nif any product is COLD_2_8 / FROZEN
+Reco -> Reco : score = w1 * normCost + w2 * normLeadTime\nkeep lowest score
+
+break no eligible option
+  Reco -->> GEH : throw NoEligibleTransportException
+  GEH --> UI : 422 Unprocessable Entity {code, message}
+end
+
+Reco --> Svc : recommendation (option, cost, ETA, rationale)
+Svc -> Repo : save one Shipment (PLANNED) + lines\n(single shipment per order, even if batches\ncome from several DCs)
+Svc -> Repo : reserve stock (reservedQuantity += qty)
+note right of Repo
+  StockItem has @Version (optimistic locking):
+  if another planner reserved the same stock
+  meanwhile, rollback + 409 Conflict
+end note
+Svc -> Repo : order.status = PLANNED
+Svc -> Audit : log("SHIPMENT_PLANNED", shipmentId, currentUser)
+Svc --> Ctrl : ShipmentDto
+Ctrl --> UI : 201 Created\nLocation: /api/shipments/{id}
+UI --> Planner : show shipment + "why this option"
+@enduml

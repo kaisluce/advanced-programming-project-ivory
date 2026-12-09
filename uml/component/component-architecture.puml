@@ -1,0 +1,73 @@
+@startuml component-architecture
+title Component diagram — Application architecture
+
+actor "Staff & partners\n(browser / mobile)" as Users
+component "Online prescription\nchannel" as Online <<external system>>
+component "Legacy tracking tool" as Legacy <<external system>>
+component "SMTP / e-mail\nprovider" as Mail <<external system>>
+
+package "Web frontend (SPA, responsive)" {
+  component "Role-based views\n(dashboard, stock, shipments,\nrecalls, alerts, admin)" as Views
+  component "API client\n(JWT in Authorization header)" as ApiClient
+}
+
+package "Backend — Spring Boot REST API" {
+  component "Security\n(Spring Security + JWT filter,\n@PreAuthorize per role)" as Sec
+  component "GlobalExceptionHandler\n(@RestControllerAdvice)" as GEH
+
+  package "Feature modules (controller → service → repository)" {
+    component "auth / users" as MUsers
+    component "reference data\n(sites, products, batches,\npartners, transport)" as MRef
+    component "stock\n(items, movements, thresholds)" as MStock
+    component "orders" as MOrders
+    component "shipments\n(StockAllocationService,\nTransportRecommendationService)" as MShip
+    component "traceability & recall" as MRecall
+    component "alerts\n(AlertJob @Scheduled)" as MAlerts
+    component "reporting\n(compliance reports)" as MReports
+    component "legacy import" as MLegacy
+    component "audit" as MAudit
+  }
+  interface "NotificationPort" as NotifPort
+  component "EmailNotificationAdapter" as MailAdapter
+}
+
+database "PostgreSQL" as DB
+
+Users --> Views
+Views --> ApiClient
+ApiClient --> Sec : HTTPS / JSON
+Online --> Sec : HTTPS / JSON\n(API key, orders only)
+Sec --> MUsers
+Sec --> MStock
+Sec --> MShip
+Sec --> MRecall
+MShip --> MStock
+MRecall --> MStock
+MRecall --> MAlerts
+MAlerts --> NotifPort
+MailAdapter ..|> NotifPort
+MailAdapter --> Mail
+MLegacy --> Legacy : read export
+MReports --> DB
+MStock --> DB : Spring Data JPA
+MShip --> DB
+MOrders --> DB
+MRecall --> DB
+MAlerts --> DB
+MRef --> DB
+MUsers --> DB
+MAudit --> DB
+
+note right of NotifPort
+  Dependency inversion (the D of S.O.L.I.D.):
+  alerts depend on an interface, not on e-mail.
+  An SMS or push adapter can be added
+  without touching business code.
+end note
+
+note bottom of MShip
+  TransportRecommendationService uses a
+  Strategy (TransportScoringStrategy):
+  the scoring rule can be swapped (open/closed).
+end note
+@enduml

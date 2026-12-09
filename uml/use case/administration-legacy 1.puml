@@ -1,0 +1,47 @@
+@startuml uc4-administration-legacy
+title Use cases 4/4 — Administration & legacy tool retirement
+left to right direction
+
+actor "Administrator" as Admin
+actor "Regulatory /\nQuality Officer" as QO
+actor "Legacy tracking tool" as Legacy <<system>>
+
+rectangle "Supply Chain Command Center" {
+  usecase "Manage user accounts\n(role, site / region)" as UC_Users
+  usecase "Manage reference data" as UC_Ref
+  usecase "Manage sites" as UC_Sites
+  usecase "Manage products & batches" as UC_Products
+  usecase "Manage suppliers & carriers" as UC_Partners
+  usecase "Manage transport options" as UC_Transport
+  usecase "Configure alert thresholds" as UC_Thresholds
+  usecase "Consult audit log" as UC_Audit
+  usecase "Generate compliance reports" as UC_Reports
+  usecase "Import legacy data" as UC_Import
+  usecase "Validate report parity\n(old vs new)" as UC_Parity
+  usecase "Decommission legacy tool" as UC_Decom
+}
+
+UC_Ref <|-- UC_Sites
+UC_Ref <|-- UC_Products
+UC_Ref <|-- UC_Partners
+UC_Ref <|-- UC_Transport
+
+Admin --> UC_Users
+Admin --> UC_Ref
+Admin --> UC_Thresholds
+Admin --> UC_Audit
+Admin --> UC_Import
+Admin --> UC_Decom
+QO --> UC_Audit
+QO --> UC_Reports
+QO --> UC_Parity
+
+UC_Parity ..> UC_Reports : <<include>>
+UC_Import <-- Legacy
+UC_Parity <-- Legacy
+
+note bottom of UC_Decom
+  Precondition: parity of every compliance report
+  validated and signed off by the Quality Officer
+end note
+@enduml

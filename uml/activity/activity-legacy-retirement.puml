@@ -1,0 +1,32 @@
+@startuml activity-legacy-retirement
+title Activity — Retiring the legacy tracking tool safely
+
+|Administrator|
+start
+:Inventory everything that reads from the legacy tool
+(compliance reports, exports, manual processes);
+:Map each report field to data in the new system;
+|System|
+:Import legacy historical data
+(batches, movements) through the import endpoint;
+:Re-implement each compliance report
+in the Reporting module;
+repeat
+  :Run legacy report and new report
+  on the same period (parallel run);
+  :Compare outputs automatically
+  (automated parity test, diff stored);
+  backward :Fix mapping or report logic;
+repeat while (Differences found?) is (yes) not (no)
+|Quality Officer|
+:Review the diff report and sign off parity;
+|Administrator|
+:Switch report consumers to the new system;
+:Set legacy tool read-only for a grace period;
+if (Issue reported during grace period?) then (yes)
+  :Investigate, fix, re-run parity;
+else (no)
+  :Archive legacy data and decommission the tool;
+endif
+stop
+@enduml

@@ -1,0 +1,18 @@
+@startuml state2-shipment
+title State machine — Shipment
+
+[*] --> PLANNED : planShipment()\n/ reserve stock (FEFO)
+
+PLANNED --> DISPATCHED : left origin DC\n/ TRANSFER_OUT movements, release reservation
+PLANNED --> CANCELLED : cancelled by planner\nor batch recalled / release reservation
+DISPATCHED --> IN_TRANSIT : carrier pick-up confirmed\n[Planner or Carrier partner]
+IN_TRANSIT --> DELIVERED : receipt confirmed by pharmacist\n/ TRANSFER_IN movements at destination
+DELIVERED --> [*]
+CANCELLED --> [*]
+
+note right of IN_TRANSIT
+  Each transition creates a ShipmentEvent
+  (who, when, comment): tracking history
+  visible to site, planner and partner.
+end note
+@enduml

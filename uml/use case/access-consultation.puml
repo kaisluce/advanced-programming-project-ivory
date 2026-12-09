@@ -1,0 +1,126 @@
+@startuml uc1-access-consultation
+title Use cases 1/4 — Access & consultation (read-only)
+left to right direction
+
+' ---------- Actors ----------
+actor "User" as User <<abstract>>
+actor "Staff member" as Staff <<abstract>>
+actor "Administrator" as Admin
+actor "Regional Planner" as Planner
+actor "Pharmacist /\nSite Manager" as Pharm
+actor "Regulatory /\nQuality Officer" as QO
+actor "Supplier / Carrier\nPartner" as Partner <<optional>>
+
+User <|-- Staff
+User <|-- Partner
+Staff <|-- Admin
+Staff <|-- Planner
+Staff <|-- Pharm
+Staff <|-- QO
+
+rectangle "Supply Chain Command Center" {
+
+  ' ---------- Access ----------
+  package "Access" {
+    usecase "Log in" as UC_Login
+    usecase "Log out" as UC_Logout
+    usecase "Apply role & site/region\nscope" as UC_Scope
+  }
+
+  ' ---------- Stock visibility ----------
+  package "Stock visibility" {
+    usecase "Consult stock\nby site & batch\n(quantity, expiry date, status)" as UC_Stock
+    usecase "Search / filter stock\n(product, site, status, expiry)" as UC_StockFilter
+    usecase "View batch details" as UC_Batch
+    usecase "Consult stock movements" as UC_Mov
+  }
+
+  ' ---------- Dashboard ----------
+  package "Dashboard" {
+    usecase "View dashboard (KPIs)" as UC_Dash
+    usecase "Drill down from a KPI" as UC_Drill
+  }
+
+  ' ---------- Alerts ----------
+  package "Alerts" {
+    usecase "Consult alerts\n(low stock, batch near expiry)" as UC_Alerts
+    usecase "View alert details" as UC_AlertDetail
+  }
+
+  ' ---------- Orders & shipments ----------
+  package "Orders & shipments" {
+    usecase "Consult orders" as UC_Orders
+    usecase "Consult shipments &\nincoming deliveries" as UC_Ship
+    usecase "Follow shipment status" as UC_Track
+    usecase "View recommended\ntransport option\n(cost, delay, cold chain)" as UC_Transport
+  }
+}
+
+' ---------- Associations ----------
+User --> UC_Login
+User --> UC_Logout
+User --> UC_Orders
+User --> UC_Ship
+
+Staff --> UC_Stock
+Staff --> UC_Mov
+Staff --> UC_Alerts
+
+Admin --> UC_Dash
+Planner --> UC_Dash
+
+' ---------- Include / extend ----------
+UC_Stock ..> UC_Scope : <<include>>
+UC_Mov ..> UC_Scope : <<include>>
+UC_Alerts ..> UC_Scope : <<include>>
+UC_Orders ..> UC_Scope : <<include>>
+UC_Ship ..> UC_Scope : <<include>>
+UC_Dash ..> UC_Scope : <<include>>
+
+UC_StockFilter .> UC_Stock : <<extend>>
+UC_Batch .> UC_Stock : <<extend>>
+UC_Mov .> UC_Batch : <<extend>>
+UC_AlertDetail .> UC_Alerts : <<extend>>
+UC_Drill .> UC_Dash : <<extend>>
+UC_Track .> UC_Ship : <<extend>>
+UC_Transport .> UC_Ship : <<extend>>
+
+' ---------- Notes ----------
+note right of UC_Scope
+  Every consultation is filtered by the scope
+  of the authenticated user:
+  - Pharmacist / Site Manager: own site only
+  - Regional Planner: sites of own region
+  - Administrator, Quality Officer: whole network
+  - Partner: only the orders / shipments
+    that concern them
+end note
+
+note right of UC_Dash
+  3–4 indicators, chosen and justified by the team:
+  - items below threshold
+  - batches near expiry
+  - shipments in progress
+  - open alerts
+  Administrator sees every dashboard;
+  Planner sees the one of their region.
+end note
+
+note right of UC_Alerts
+  Thresholds (low stock, days before expiry)
+  are defined and documented by the team.
+  Administrator sees every alert.
+end note
+
+note bottom of Partner
+  Optional feature:
+  limited, external, read-only access.
+end note
+
+note bottom of UC_Login
+  Preconditions of every other use case
+  in this diagram: the user is authenticated.
+  Personal data shown is limited to what is
+  needed (GDPR).
+end note
+@enduml
