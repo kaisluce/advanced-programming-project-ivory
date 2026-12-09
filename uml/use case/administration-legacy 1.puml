@@ -1,5 +1,4 @@
 @startuml uc4-administration-legacy
-!include _style.iuml
 title Use cases 4/4 — Administration & legacy tool retirement
 left to right direction
 
