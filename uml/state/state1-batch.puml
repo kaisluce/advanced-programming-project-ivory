@@ -1,0 +1,18 @@
+@startuml state1-batch
+title State machine — Batch
+
+[*] --> RELEASED : batch registered\n(received from supplier)
+
+RELEASED --> QUARANTINED : quality issue opened\n[Quality Officer]
+QUARANTINED --> RELEASED : issue closed,\nno defect found
+QUARANTINED --> RECALLED : recall triggered
+RELEASED --> RECALLED : recall triggered
+RELEASED --> EXPIRED : expiryDate passed\n[alert job]
+EXPIRED --> DESTROYED : disposal recorded
+RECALLED --> DESTROYED : all sites acknowledged\n+ disposal recorded
+DESTROYED --> [*]
+
+RELEASED : only status that can be\nallocated to a shipment (FEFO)
+QUARANTINED : stock blocked, visible,\nnot allocatable
+RECALLED : must be withdrawn\nfrom every affected site
+@enduml

@@ -1,0 +1,54 @@
+@startuml seq2-network-recall
+title Sequence 2 — Trigger a network-wide recall, then site acknowledgement
+autonumber
+
+actor "Quality Officer" as QO
+actor "Pharmacist" as Pharm
+participant "Web frontend" as UI
+participant "RecallController" as Ctrl
+participant "RecallService" as Svc
+participant "TraceabilityService" as Trace
+participant "AlertService" as Alerts
+participant "NotificationService" as Notif
+participant "Repositories" as Repo
+participant "AuditService" as Audit
+
+== Trigger ==
+QO -> UI : open quality issue, click "Recall batch"
+UI -> Ctrl : POST /api/recalls {batchId, qualityIssueId, reason}
+note right of Ctrl : @PreAuthorize("hasRole('QUALITY_OFFICER')")\nany other role -> 403 Forbidden
+Ctrl -> Svc : triggerRecall(cmd, currentUser)
+Svc -> Repo : findBatch(batchId)
+Repo --> Svc : batch
+alt batch already RECALLED or DESTROYED
+  Svc --> Ctrl : throw InvalidBatchStateException
+  Ctrl --> UI : 409 Conflict
+else
+  Svc -> Repo : batch.status = RECALLED
+  Svc -> Trace : findAffectedSites(batchId)
+  Trace -> Repo : sites with stock of batch\n+ destinations of shipments containing batch
+  Repo --> Trace : sites
+  Trace --> Svc : affected sites
+  Svc -> Repo : save Recall (IN_PROGRESS)\n+ one RecallAcknowledgement per site (pending)
+  Svc -> Repo : block reserved quantities of batch\n(cancel PLANNED shipment lines)
+  Svc -> Alerts : raiseRecallAlerts(recall, sites)
+  Alerts -> Notif : notify pharmacists of each site\n+ planners of their regions
+  Svc -> Audit : log("RECALL_TRIGGERED", recallId)
+  Svc --> Ctrl : RecallDto (affected sites)
+  Ctrl --> UI : 201 Created
+  UI --> QO : list of affected sites + progress 0 / n
+end
+
+== Acknowledgement by each site ==
+Pharm -> UI : open recall alert, enter withdrawn quantity
+UI -> Ctrl : POST /api/recalls/{id}/acknowledgements {quantityWithdrawn}
+Ctrl -> Svc : acknowledge(recallId, site of currentUser, qty)
+Svc -> Repo : save StockMovement (RECALL_RETURN)
+Svc -> Repo : update RecallAcknowledgement
+opt all affected sites acknowledged
+  Svc -> Repo : recall.status = COMPLETED
+  Svc -> Notif : notify Quality Officer
+end
+Svc -> Audit : log("RECALL_ACKNOWLEDGED", recallId, siteId)
+Ctrl --> UI : 200 OK
+@enduml

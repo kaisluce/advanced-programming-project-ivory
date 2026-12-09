@@ -1,0 +1,297 @@
+@startuml class-domain-model
+title Class diagram — Domain model
+skinparam linetype ortho
+hide empty methods
+
+package "Identity & reference data" {
+  enum Role {
+    ADMINISTRATOR
+    REGIONAL_PLANNER
+    PHARMACIST
+    QUALITY_OFFICER
+    PARTNER
+  }
+  class User {
+    id : Long
+    email : String
+    passwordHash : String
+    firstName : String
+    lastName : String
+    role : Role
+    active : boolean
+  }
+  class Region {
+    id : Long
+    name : String
+    country : String
+  }
+  enum SiteType {
+    DISTRIBUTION_CENTER
+    PHARMACY
+    HOSPITAL
+    ONLINE_HUB
+  }
+  class Site {
+    id : Long
+    code : String
+    name : String
+    type : SiteType
+    address : String
+    coldStorage : boolean
+  }
+  abstract class Partner {
+    id : Long
+    name : String
+    country : String
+    contactEmail : String
+  }
+  class Supplier
+  class Carrier
+  enum TemperatureClass {
+    AMBIENT
+    COLD_2_8
+    FROZEN
+  }
+  class Product {
+    id : Long
+    code : String
+    name : String
+    temperatureClass : TemperatureClass
+    nearExpiryWarningDays : int
+  }
+  enum TransportMode {
+    REFRIGERATED_TRUCK
+    TEMP_CONTROLLED_AIR
+    STANDARD_TRUCK
+    COLD_CHAIN_COURIER
+  }
+  class TransportOption {
+    id : Long
+    mode : TransportMode
+    coldChainCapable : boolean
+    baseCost : BigDecimal
+    costPerKm : BigDecimal
+    averageSpeedKmh : int
+    active : boolean
+  }
+}
+
+package "Stock & batches" {
+  enum BatchStatus {
+    RELEASED
+    QUARANTINED
+    RECALLED
+    EXPIRED
+    DESTROYED
+  }
+  class Batch {
+    id : Long
+    batchNumber : String
+    manufacturingDate : LocalDate
+    expiryDate : LocalDate
+    status : BatchStatus
+  }
+  class StockItem {
+    id : Long
+    quantity : int
+    reservedQuantity : int
+    availableQuantity() : int
+  }
+  class StockThreshold {
+    id : Long
+    minQuantity : int
+  }
+  enum MovementType {
+    RECEIPT
+    DISPENSE
+    TRANSFER_OUT
+    TRANSFER_IN
+    ADJUSTMENT
+    DISPOSAL
+    RECALL_RETURN
+  }
+  class StockMovement {
+    id : Long
+    type : MovementType
+    quantity : int
+    occurredAt : Instant
+    reason : String
+  }
+}
+
+package "Orders & shipments" {
+  enum OrderType {
+    SITE_REPLENISHMENT
+    ONLINE_PRESCRIPTION
+    SUPPLIER_PURCHASE
+  }
+  enum OrderStatus {
+    SUBMITTED
+    PLANNED
+    SHIPPED
+    DELIVERED
+    CANCELLED
+  }
+  class Order {
+    id : Long
+    reference : String
+    type : OrderType
+    status : OrderStatus
+    requiredBy : LocalDate
+    createdAt : Instant
+    prescriptionRef : String
+  }
+  class OrderLine {
+    id : Long
+    quantity : int
+  }
+  enum ShipmentStatus {
+    PLANNED
+    DISPATCHED
+    IN_TRANSIT
+    DELIVERED
+    CANCELLED
+  }
+  class Shipment {
+    id : Long
+    reference : String
+    status : ShipmentStatus
+    plannedDeparture : Instant
+    estimatedArrival : Instant
+    actualArrival : Instant
+    estimatedCost : BigDecimal
+    recommendationRationale : String
+    overriddenByPlanner : boolean
+  }
+  class ShipmentLine {
+    id : Long
+    quantity : int
+  }
+  class ShipmentEvent {
+    id : Long
+    status : ShipmentStatus
+    occurredAt : Instant
+    comment : String
+  }
+}
+
+package "Quality, alerts & audit" {
+  enum IssueStatus {
+    OPEN
+    INVESTIGATING
+    CLOSED
+  }
+  class QualityIssue {
+    id : Long
+    description : String
+    severity : String
+    status : IssueStatus
+    openedAt : Instant
+    closedAt : Instant
+  }
+  enum RecallStatus {
+    IN_PROGRESS
+    COMPLETED
+  }
+  class Recall {
+    id : Long
+    reason : String
+    triggeredAt : Instant
+    status : RecallStatus
+  }
+  class RecallAcknowledgement {
+    id : Long
+    acknowledgedAt : Instant
+    quantityWithdrawn : int
+  }
+  enum AlertType {
+    LOW_STOCK
+    NEAR_EXPIRY
+    RECALL
+  }
+  enum AlertStatus {
+    OPEN
+    ACKNOWLEDGED
+    RESOLVED
+  }
+  class Alert {
+    id : Long
+    type : AlertType
+    status : AlertStatus
+    message : String
+    createdAt : Instant
+    acknowledgedAt : Instant
+  }
+  class AuditLog {
+    id : Long
+    action : String
+    entityType : String
+    entityId : Long
+    occurredAt : Instant
+    details : String
+  }
+}
+
+' --- Identity & reference data
+Region "1" o-- "0..*" Site
+User "0..*" --> "0..1" Site : works at >
+User "0..*" --> "0..1" Region : plans >
+User "0..*" --> "0..1" Partner : represents >
+Partner <|-- Supplier
+Partner <|-- Carrier
+Supplier "1" -- "0..*" Product : supplies >
+Carrier "1" *-- "1..*" TransportOption
+
+' --- Stock & batches
+Product "1" -- "0..*" Batch
+Site "1" *-- "0..*" StockItem
+Batch "1" -- "0..*" StockItem
+Site "1" -- "0..*" StockThreshold
+Product "1" -- "0..*" StockThreshold
+StockItem "1" -- "0..*" StockMovement
+StockMovement "0..*" --> "1" User : performed by >
+
+' --- Orders & shipments
+Order "1" *-- "1..*" OrderLine
+OrderLine "0..*" --> "1" Product
+Order "0..*" --> "1" Site : destination >
+Order "0..*" --> "0..1" User : requested by >
+Order "0..*" --> "0..1" Supplier : ordered from >
+Order "1" -- "0..*" Shipment
+Shipment "0..*" --> "0..1" Site : origin (DC) >
+Shipment "0..*" --> "0..1" Supplier : origin (inbound) >
+Shipment "0..*" --> "1" Site : destination >
+Shipment "0..*" --> "1" TransportOption : uses >
+Shipment "1" *-- "1..*" ShipmentLine
+ShipmentLine "0..*" --> "1" Batch : allocated (FEFO) >
+Shipment "1" *-- "1..*" ShipmentEvent
+StockMovement "0..*" --> "0..1" Shipment : caused by >
+
+' --- Quality, alerts & audit
+Batch "1" -- "0..*" QualityIssue
+QualityIssue "1" -- "0..1" Recall
+Recall "1" *-- "1..*" RecallAcknowledgement
+RecallAcknowledgement "0..*" --> "1" Site
+RecallAcknowledgement "0..*" --> "0..1" User : acknowledged by >
+Alert "0..*" --> "1" Site
+Alert "0..*" --> "0..1" Product
+Alert "0..*" --> "0..1" Batch
+AuditLog "0..*" --> "1" User
+
+note top of Order
+  GDPR: no Patient entity.
+  prescriptionRef is a pseudonymised
+  reference given by the online channel.
+end note
+
+note bottom of Shipment
+  Exactly one origin: a DC (outbound to sites)
+  or a Supplier (inbound to a DC).
+  Traceability starts when the batch leaves the supplier.
+end note
+
+note bottom of StockItem
+  One row per (site, batch): unique constraint.
+  availableQuantity = quantity - reservedQuantity
+end note
+@enduml
