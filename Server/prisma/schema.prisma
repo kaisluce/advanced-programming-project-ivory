@@ -1,0 +1,10 @@
+// Schéma de la base PostgreSQL : c'est la source de vérité pour la structure des tables.
+//
+// Prisma ne sert qu'aux migrations (npm run db:migrate). Aucun client Prisma n'est généré :
+// le code Java accède à la base via Spring Data JPA, et Hibernate vérifie au démarrage
+// (ddl-auto=validate) que les entités correspondent à ce schéma.
+// Conventions à respecter pour que les deux restent alignés : voir README.md, section "Base de données".
+
+datasource db {
+  provider = "postgresql"
+}
