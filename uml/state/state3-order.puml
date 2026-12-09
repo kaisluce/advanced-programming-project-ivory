@@ -1,0 +1,13 @@
+@startuml state3-order
+title State machine — Order
+
+[*] --> SUBMITTED : created by pharmacist (site), planner (supplier purchase)\nor received from online channel
+
+SUBMITTED --> PLANNED : shipment planned
+SUBMITTED --> CANCELLED : cancelled
+PLANNED --> SUBMITTED : shipment cancelled\n(back to planning queue)
+PLANNED --> SHIPPED : shipment dispatched
+SHIPPED --> DELIVERED : shipment delivered
+DELIVERED --> [*]
+CANCELLED --> [*]
+@enduml

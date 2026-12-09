@@ -1,0 +1,42 @@
+@startuml seq3-alert-job
+title Sequence 3 — Scheduled low-stock & near-expiry alerts
+autonumber
+
+participant "Spring Scheduler\n(@Scheduled cron)" as Cron
+participant "AlertJob" as Job
+participant "AlertService" as Svc
+participant "Repositories" as Repo
+participant "NotificationService" as Notif
+actor "Pharmacist" as Pharm
+actor "Regional Planner" as Planner
+
+Cron -> Job : run() every 15 min (configurable)
+
+group Low stock
+  Job -> Repo : available quantity per (site, product)\nvs StockThreshold.minQuantity
+  Repo --> Job : sites below threshold
+  loop for each (site, product) below threshold
+    Job -> Svc : raise(LOW_STOCK, site, product)
+    Svc -> Repo : exists OPEN alert for same (type, site, product)?
+    alt already open
+      Svc -> Svc : skip (no duplicate)
+    else
+      Svc -> Repo : save Alert (OPEN)
+      Svc -> Notif : notify(site pharmacists, region planner)
+    end
+  end
+end
+
+group Near expiry
+  Job -> Repo : stock items where quantity > 0 and\nexpiryDate <= today + product.nearExpiryWarningDays
+  Repo --> Job : batches near expiry
+  loop for each (site, batch)
+    Job -> Svc : raise(NEAR_EXPIRY, site, batch)
+    note right of Svc : same de-duplication rule
+  end
+  Job -> Repo : batches with expiryDate < today -> status EXPIRED
+end
+
+Notif --> Pharm : in-app notification (+ e-mail)
+Notif --> Planner : in-app notification (+ e-mail)
+@enduml

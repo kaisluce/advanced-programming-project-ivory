@@ -1,0 +1,56 @@
+@startuml uc2-stock-orders-shipments
+title Use cases 2/4 — Stock, orders & shipments
+left to right direction
+
+actor "Pharmacist /\nSite Manager" as Pharm
+actor "Regional Planner" as Planner
+actor "Online prescription\nchannel" as Online <<system>>
+actor "Supplier / Carrier\nPartner" as Partner
+
+rectangle "Supply Chain Command Center" {
+  usecase "Create replenishment order" as UC_Order
+  usecase "Submit online\nprescription order" as UC_Online
+  usecase "Create supplier\npurchase order" as UC_PO
+  usecase "Cancel order" as UC_CancelOrder
+  usecase "Plan shipment" as UC_Plan
+  usecase "Allocate batches (FEFO)" as UC_Fefo
+  usecase "Recommend transport option" as UC_Reco
+  usecase "Update shipment status" as UC_Status
+  usecase "Cancel shipment" as UC_CancelShip
+  usecase "Confirm delivery receipt" as UC_Receipt
+  usecase "Record stock movement\n(dispense, adjust, transfer)" as UC_Move
+  usecase "Dispose of expired batch" as UC_Dispose
+}
+
+Pharm --> UC_Order
+Pharm --> UC_CancelOrder
+Pharm --> UC_Receipt
+Pharm --> UC_Move
+Pharm --> UC_Dispose
+
+Planner --> UC_Plan
+Planner --> UC_PO
+Planner --> UC_CancelOrder
+Planner --> UC_CancelShip
+Planner --> UC_Status
+
+UC_Plan ..> UC_Fefo : <<include>>
+UC_Plan ..> UC_Reco : <<include>>
+UC_Receipt ..> UC_Move : <<include>>
+UC_Dispose ..> UC_Move : <<include>>
+
+UC_Online <-- Online
+UC_Status <-- Partner
+
+note right of UC_Reco
+  Rule (explained in Report.md):
+  1. keep only options able to arrive before the required date
+  2. if product is temperature-sensitive, keep only cold-chain options
+  3. pick the lowest weighted score of normalised cost and lead time
+end note
+
+note right of UC_Status
+  Carrier partners only, and only
+  for shipments assigned to them
+end note
+@enduml

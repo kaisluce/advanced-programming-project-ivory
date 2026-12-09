@@ -1,0 +1,39 @@
+@startuml deployment
+title Deployment diagram — Docker Compose (proposed)
+
+node "User device" {
+  artifact "Browser\n(desktop / mobile)" as Browser
+}
+
+node "Docker host" {
+  node "frontend container\n(nginx)" as Front {
+    artifact "SPA static build" as Spa
+  }
+  node "backend container\n(Eclipse Temurin JRE 21)" as Back {
+    artifact "command-center.jar\n(Spring Boot 3)" as Jar
+  }
+  node "db container\n(postgres:16)" as DbNode {
+    database "solvana" as Db
+  }
+  folder "volume: pgdata" as Vol
+}
+
+node "External systems" {
+  artifact "Online prescription channel" as Online
+  artifact "SMTP provider" as Smtp
+}
+
+Browser --> Front : HTTPS :443
+Front --> Back : reverse proxy /api → :8080
+Back --> DbNode : JDBC :5432
+DbNode --> Vol
+Online --> Front : HTTPS /api/orders
+Back --> Smtp : SMTP :587
+
+note bottom of Back
+  Configuration through environment variables
+  (DB URL, JWT secret, SMTP), profiles dev / prod.
+  Database initialised on first start
+  (Flyway migrations + fictional seed data).
+end note
+@enduml
