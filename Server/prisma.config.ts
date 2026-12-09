@@ -1,7 +1,7 @@
 import { config } from "dotenv";
 import { defineConfig } from "prisma/config";
 
-// Mêmes variables que docker compose et Spring Boot (voir .env.example).
+// Same variables as docker compose and Spring Boot (see .env.example).
 config({ quiet: true });
 
 const {

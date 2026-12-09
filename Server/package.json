@@ -1,7 +1,7 @@
 {
   "name": "server-database",
   "private": true,
-  "description": "Migrations de la base PostgreSQL du serveur avec Prisma. Le code Java n'utilise pas Prisma.",
+  "description": "Prisma migrations for the server PostgreSQL database. The Java code does not use Prisma.",
   "scripts": {
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",

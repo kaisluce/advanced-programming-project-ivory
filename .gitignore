@@ -1,12 +1,12 @@
 # macOS
 .DS_Store
 
-# IDE (à la racine, au cas où tu ouvres le projet entier)
+# IDE (at the root, in case the whole project is opened)
 .idea/
 .vscode/
 *.iml
 
-# Secrets / config locale
+# Secrets / local config
 .env
 *.local.properties
 
