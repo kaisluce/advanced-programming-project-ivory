@@ -14,23 +14,23 @@ public class ProductsService {
         this.productsRepository = productsRepository;
     }
 
-    public List<Product> getAllProducts() {
+    public List<Product> getAll() {
         return productsRepository.findAll();
     }
 
-    public Optional<Product> getProductById(Long id) {
+    public Optional<Product> getById(Long id) {
         return productsRepository.findById(id);
     }
 
-    public Optional<Product> getProductByOfficialCode(String officialCode) {
+    public Optional<Product> getByOfficialCode(String officialCode) {
         return productsRepository.findByOfficialCode(officialCode);
     }
 
-    public Product createProduct(Product product) {
+    public Product create(Product product) {
         return productsRepository.save(product);
     }
 
-    public Product updateProduct(Long id, Product product) {
+    public Product update(Long id, Product product) {
         return productsRepository.findById(id)
                 .map(existing -> {
                     existing.setId(product.getId());
@@ -39,7 +39,7 @@ public class ProductsService {
                 .orElseThrow(() -> new RuntimeException("Product not found with id: " + id));
     }
 
-    public void deleteProduct(Long id) {
+    public void delete(Long id) {
         productsRepository.deleteById(id);
     }
 }

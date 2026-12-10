@@ -20,7 +20,7 @@ public class ProductsController {
 
     @GetMapping("/products")
     public ResponseEntity<List<Product>> getProducts() {
-        List<Product> products = productsService.getAllProducts();
+        List<Product> products = productsService.getAll();
         if (products.isEmpty()) {
             return ResponseEntity.noContent().build();
         }
@@ -29,7 +29,7 @@ public class ProductsController {
 
     @GetMapping("/products/{id}")
     public ResponseEntity<Product> getProductById(@PathVariable Long id) {
-        Optional<Product> product = productsService.getProductById(id);
+        Optional<Product> product = productsService.getById(id);
         if (product.isPresent()) {
             return ResponseEntity.ok(product.get());
         }
@@ -38,7 +38,7 @@ public class ProductsController {
 
     @GetMapping("/products/code/{officialCode}")
     public ResponseEntity<Product> getProductByOfficialCode(@PathVariable String officialCode) {
-        Optional<Product> product = productsService.getProductByOfficialCode(officialCode);
+        Optional<Product> product = productsService.getByOfficialCode(officialCode);
         if (product.isPresent()) {
             return ResponseEntity.ok(product.get());
         }
