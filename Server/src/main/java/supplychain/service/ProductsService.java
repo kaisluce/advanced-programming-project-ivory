@@ -1,7 +1,7 @@
 package supplychain.service;
 
 import org.springframework.stereotype.Service;
-import supplychain.model.Products;
+import supplychain.model.Product;
 import supplychain.repository.ProductsRepository;
 import java.util.List;
 import java.util.Optional;
@@ -14,23 +14,23 @@ public class ProductsService {
         this.productsRepository = productsRepository;
     }
 
-    public List<Products> getAllProducts() {
+    public List<Product> getAllProducts() {
         return productsRepository.findAll();
     }
 
-    public Optional<Products> getProductById(Long id) {
+    public Optional<Product> getProductById(Long id) {
         return productsRepository.findById(id);
     }
 
-    public Optional<Products> getProductByOfficialCode(String officialCode) {
+    public Optional<Product> getProductByOfficialCode(String officialCode) {
         return productsRepository.findByOfficialCode(officialCode);
     }
 
-    public Products createProduct(Products product) {
+    public Product createProduct(Product product) {
         return productsRepository.save(product);
     }
 
-    public Products updateProduct(Long id, Products product) {
+    public Product updateProduct(Long id, Product product) {
         return productsRepository.findById(id)
                 .map(existing -> {
                     existing.setId(product.getId());
