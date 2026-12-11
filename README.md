@@ -19,12 +19,64 @@ This README covers the **server**: a Spring Boot application that has just been 
 │   │   ├── schema.prisma    # Tables, keys and indexes
 │   │   └── migrations/      # 0_init (reference SQL schema), then generated migrations
 │   └── src/
-│       ├── main/java/supplychain/server/ServerApplication.java
+│       ├── main/java/supplychain/server/   # One package per domain (see below)
 │       ├── main/resources/application.properties
 │       ├── test/java/supplychain/server/ServerApplicationTests.java
 │       └── test/resources/application.properties   # Test configuration (H2)
+├── client/                  # React frontend (React Router, Vite, Tailwind)
+│   └── app/
+│       ├── api/             # Calls to the REST API
+│       ├── components/      # Shared UI components
+│       ├── features/        # One folder per backend domain (screens, components, hooks)
+│       ├── hooks/           # Shared hooks
+│       ├── lib/             # Helpers
+│       ├── types/           # Shared TypeScript types (API DTOs)
+│       ├── routes/          # Route modules, kept thin: they delegate to features/
+│       ├── routes.ts        # Route table
+│       └── root.tsx
+├── docs/
+│   ├── Cahier_des_charges_SCCC.md   # Specification
+│   ├── The Project.pdf              # Course subject
+│   ├── adr/                         # Architecture decision records
+│   └── uml/                         # PlantUML sources and PNG exports
 └── README.md
 ```
+
+### Backend packages
+
+The backend is organised by domain, following the target architecture of the specification (§14.3):
+
+```
+supplychain.server
+├── common          exception (business exceptions, ProblemDetail handler), pagination, correlation
+├── security        config, authentication, authorization, scope, lockout
+├── user            users and roles (UC2)
+├── referencedata   regions, sites, products, batches, suppliers, transport (UC4)
+├── stock           stock visibility and movements (UC3, UC14)
+├── order           orders (UC6)
+├── replenishment   replenishment (option, UC1, UC15)
+├── shipment        shipments and incoming deliveries (UC7, UC9)
+├── recommendation  transport recommendation (UC13, UC10)
+├── traceability    batch traceability
+├── quality         quality issues (UC12)
+├── recall          network-wide recalls (UC11)
+├── alert           proactive alerts (UC5)
+├── dashboard       dashboards (UC8)
+├── audit           audit log and security dashboard (UC17)
+└── legacy          legacy tool import and retirement (UC16)
+```
+
+Every business domain is split into the same sub-packages:
+
+| Sub-package | Content |
+|-------------|---------|
+| `controller` | REST controllers: validate the input and translate it, no business rule |
+| `service` | Business rules, transactions, user scope checks |
+| `repository` | Spring Data JPA repositories |
+| `dto` | Request and response records of the API |
+| `domain` | JPA entities and enums |
+
+A request always goes controller → service → repository: a controller never calls a repository, and every business rule, user scope included, is applied in the services. Each package has a `package-info.java` describing its scope; an empty sub-package holds a `.gitkeep`, to delete when its first class is added.
 
 ## Prerequisites
 
@@ -87,7 +139,7 @@ After a `git pull` that brings new migrations: `npm run db:deploy`.
 
 ### Prisma ↔ JPA conventions
 
-Columns are in `snake_case` (`@map` in the schema), which Spring Boot already derives from Java names (`expiryDate` → `expiry_date`). Tables are plural (`stock_movements`, `orders`…), whereas Spring would derive `stock_movement` from the class name: every entity must therefore name its table.
+Columns are in `snake_case` (`@map` in the schema), which Spring Boot already derives from Java names (`expiryDate` → `expiry_date`). Tables are plural (`stock_movements`, `orders`…), whereas Spring would derive `stock_movement` from the class name: every entity must therefore name its table. Entities live in the `domain` sub-package of their module (here `supplychain.server.stock.domain`).
 
 ```java
 @Entity
