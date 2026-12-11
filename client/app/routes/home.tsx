@@ -1,4 +1,5 @@
 import type { Route } from "./+types/home";
+import { useCurrentUser } from "~/features/auth/session";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -8,9 +9,11 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function Home() {
+  const user = useCurrentUser();
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <h1 className="text-2xl font-semibold">Supply Chain Command Center</h1>
-    </main>
+    <section>
+      <h1 className="text-2xl font-semibold">Welcome, {user.firstName}</h1>
+      <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">The application's screens will appear here.</p>
+    </section>
   );
 }

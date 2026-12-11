@@ -206,6 +206,16 @@ The server starts on <http://localhost:8080>. Until the security configuration o
 
 To stop it: `Ctrl + C`.
 
+## Running the frontend
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+The app opens on <http://localhost:5173>. In development, Vite forwards every `/api` request to the server on port 8080, so start the server first. Sign-in follows [ADR 0001](docs/adr/0001-sign-in-password-and-email-link.md): after the password, open the link sent by e-mail, which Mailpit shows on <http://localhost:8025>.
+
 ## Running the tests
 
 ```bash
