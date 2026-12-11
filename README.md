@@ -11,7 +11,7 @@ This README covers the **server**: a Spring Boot application that has just been 
 ├── Server/                  # Spring Boot backend (Maven)
 │   ├── pom.xml
 │   ├── mvnw, mvnw.cmd
-│   ├── docker-compose.yml   # Local PostgreSQL database
+│   ├── docker-compose.yml   # Local PostgreSQL database and Mailpit (test mail server)
 │   ├── .env.example         # Shared variables (Postgres, Prisma, Spring)
 │   ├── package.json         # Prisma tooling (migrations only)
 │   ├── prisma.config.ts
@@ -85,9 +85,9 @@ A request always goes controller → service → repository: a controller never 
   java -version
   ```
 - **Maven is not required**: the project ships the Maven Wrapper (`mvnw` / `mvnw.cmd`), which downloads the right Maven version on first run.
-- **Docker** (Docker Desktop) for the PostgreSQL database.
+- **Docker** (Docker Desktop) for the PostgreSQL database and Mailpit.
 - **Node.js 20.19+, 22.12+ or 24+** for Prisma. Check with `node -v`.
-- Ports **8080** (server) and **5432** (PostgreSQL) must be free.
+- Ports **8080** (server), **5432** (PostgreSQL), **1025** and **8025** (Mailpit) must be free.
 
 ## Database
 
@@ -112,7 +112,7 @@ The connection variables live in `Server/.env`, read by `docker compose`, Prisma
 ```bash
 cd Server
 cp .env.example .env        # optional if the defaults are fine
-docker compose up -d        # starts PostgreSQL
+docker compose up -d        # starts PostgreSQL and Mailpit
 npm install                 # installs Prisma
 npm run db:deploy           # applies the existing migrations
 ```
@@ -173,8 +173,8 @@ Run from `Server/`:
 
 | Command | Effect |
 |---------|--------|
-| `docker compose up -d` / `docker compose down` | Starts / stops PostgreSQL (data is kept) |
-| `docker compose down -v` | Stops PostgreSQL and **deletes** the data |
+| `docker compose up -d` / `docker compose down` | Starts / stops PostgreSQL and Mailpit (data is kept) |
+| `docker compose down -v` | Stops them and **deletes** the data |
 | `npm run db:migrate -- --name xxx` | Creates a migration from the schema and applies it |
 | `npm run db:deploy` | Applies the migrations not yet run |
 | `npm run db:status` | Shows the migration status |
@@ -202,7 +202,7 @@ mvnw.cmd spring-boot:run
 
 > If `./mvnw` returns `permission denied`, make the script executable with `chmod +x mvnw`.
 
-The server starts on <http://localhost:8080>. Since no route exists yet, this address shows a 404 error page ("Whitelabel Error Page"). That is expected: it confirms the server is running.
+The server starts on <http://localhost:8080>. Until the security configuration of [ADR 0001](docs/adr/0001-sign-in-password-and-email-link.md) is written, Spring Security's defaults protect every route: this address shows Spring's default login page, and the console prints a generated password. That is expected: it confirms the server is running.
 
 To stop it: `Ctrl + C`.
 
@@ -233,6 +233,12 @@ server.port=9090
 
 The database connection settings come from `Server/.env` (see `.env.example`). A system environment variable takes precedence over `.env`.
 
+### E-mails in development
+
+`docker compose up -d` also starts [Mailpit](https://mailpit.axllent.org/), which catches every e-mail the server sends (sign-in links, activation…): nothing reaches a real mailbox. Read them on <http://localhost:8025>. The settings (`MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `APP_FRONTEND_URL`) are in `.env.example`.
+
+The session cookie is `Secure`: Chrome and Firefox accept it on `http://localhost`, Safari does not. If you develop with Safari, set `SESSION_COOKIE_SECURE=false` in your own `Server/.env`, never in production.
+
 ## Stack
 
 | Component   | Version |
@@ -243,4 +249,6 @@ The database connection settings come from `Server/.env` (see `.env.example`). A
 | Database    | PostgreSQL 17 (Docker) |
 | ORM         | Spring Data JPA / Hibernate 7.4 |
 | Migrations  | Prisma 7.10 |
+| Security    | Spring Security, Spring Session JDBC |
+| Mail (dev)  | Mailpit (Docker) |
 | Test database | H2 (in-memory) |
