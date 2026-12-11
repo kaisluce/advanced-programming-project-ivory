@@ -11,7 +11,7 @@ This README covers the **server**: a Spring Boot application that has just been 
 ├── Server/                  # Spring Boot backend (Maven)
 │   ├── pom.xml
 │   ├── mvnw, mvnw.cmd
-│   ├── docker-compose.yml   # Local PostgreSQL database
+│   ├── docker-compose.yml   # Local PostgreSQL database and Mailpit (test mail server)
 │   ├── .env.example         # Shared variables (Postgres, Prisma, Spring)
 │   ├── package.json         # Prisma tooling (migrations only)
 │   ├── prisma.config.ts
@@ -19,12 +19,64 @@ This README covers the **server**: a Spring Boot application that has just been 
 │   │   ├── schema.prisma    # Tables, keys and indexes
 │   │   └── migrations/      # 0_init (reference SQL schema), then generated migrations
 │   └── src/
-│       ├── main/java/supplychain/server/ServerApplication.java
+│       ├── main/java/supplychain/server/   # One package per domain (see below)
 │       ├── main/resources/application.properties
 │       ├── test/java/supplychain/server/ServerApplicationTests.java
 │       └── test/resources/application.properties   # Test configuration (H2)
+├── client/                  # React frontend (React Router, Vite, Tailwind)
+│   └── app/
+│       ├── api/             # Calls to the REST API
+│       ├── components/      # Shared UI components
+│       ├── features/        # One folder per backend domain (screens, components, hooks)
+│       ├── hooks/           # Shared hooks
+│       ├── lib/             # Helpers
+│       ├── types/           # Shared TypeScript types (API DTOs)
+│       ├── routes/          # Route modules, kept thin: they delegate to features/
+│       ├── routes.ts        # Route table
+│       └── root.tsx
+├── docs/
+│   ├── Cahier_des_charges_SCCC.md   # Specification
+│   ├── The Project.pdf              # Course subject
+│   ├── adr/                         # Architecture decision records
+│   └── uml/                         # PlantUML sources and PNG exports
 └── README.md
 ```
+
+### Backend packages
+
+The backend is organised by domain, following the target architecture of the specification (§14.3):
+
+```
+supplychain.server
+├── common          exception (business exceptions, ProblemDetail handler), pagination, correlation
+├── security        config, authentication, authorization, scope, lockout
+├── user            users and roles (UC2)
+├── referencedata   regions, sites, products, batches, suppliers, transport (UC4)
+├── stock           stock visibility and movements (UC3, UC14)
+├── order           orders (UC6)
+├── replenishment   replenishment (option, UC1, UC15)
+├── shipment        shipments and incoming deliveries (UC7, UC9)
+├── recommendation  transport recommendation (UC13, UC10)
+├── traceability    batch traceability
+├── quality         quality issues (UC12)
+├── recall          network-wide recalls (UC11)
+├── alert           proactive alerts (UC5)
+├── dashboard       dashboards (UC8)
+├── audit           audit log and security dashboard (UC17)
+└── legacy          legacy tool import and retirement (UC16)
+```
+
+Every business domain is split into the same sub-packages:
+
+| Sub-package | Content |
+|-------------|---------|
+| `controller` | REST controllers: validate the input and translate it, no business rule |
+| `service` | Business rules, transactions, user scope checks |
+| `repository` | Spring Data JPA repositories |
+| `dto` | Request and response records of the API |
+| `domain` | JPA entities and enums |
+
+A request always goes controller → service → repository: a controller never calls a repository, and every business rule, user scope included, is applied in the services. Each package has a `package-info.java` describing its scope; an empty sub-package holds a `.gitkeep`, to delete when its first class is added.
 
 ## Prerequisites
 
@@ -33,9 +85,9 @@ This README covers the **server**: a Spring Boot application that has just been 
   java -version
   ```
 - **Maven is not required**: the project ships the Maven Wrapper (`mvnw` / `mvnw.cmd`), which downloads the right Maven version on first run.
-- **Docker** (Docker Desktop) for the PostgreSQL database.
+- **Docker** (Docker Desktop) for the PostgreSQL database and Mailpit.
 - **Node.js 20.19+, 22.12+ or 24+** for Prisma. Check with `node -v`.
-- Ports **8080** (server) and **5432** (PostgreSQL) must be free.
+- Ports **8080** (server), **5432** (PostgreSQL), **1025** and **8025** (Mailpit) must be free.
 
 ## Database
 
@@ -60,7 +112,7 @@ The connection variables live in `Server/.env`, read by `docker compose`, Prisma
 ```bash
 cd Server
 cp .env.example .env        # optional if the defaults are fine
-docker compose up -d        # starts PostgreSQL
+docker compose up -d        # starts PostgreSQL and Mailpit
 npm install                 # installs Prisma
 npm run db:deploy           # applies the existing migrations
 ```
@@ -87,7 +139,7 @@ After a `git pull` that brings new migrations: `npm run db:deploy`.
 
 ### Prisma ↔ JPA conventions
 
-Columns are in `snake_case` (`@map` in the schema), which Spring Boot already derives from Java names (`expiryDate` → `expiry_date`). Tables are plural (`stock_movements`, `orders`…), whereas Spring would derive `stock_movement` from the class name: every entity must therefore name its table.
+Columns are in `snake_case` (`@map` in the schema), which Spring Boot already derives from Java names (`expiryDate` → `expiry_date`). Tables are plural (`stock_movements`, `orders`…), whereas Spring would derive `stock_movement` from the class name: every entity must therefore name its table. Entities live in the `domain` sub-package of their module (here `supplychain.server.stock.domain`).
 
 ```java
 @Entity
@@ -121,8 +173,8 @@ Run from `Server/`:
 
 | Command | Effect |
 |---------|--------|
-| `docker compose up -d` / `docker compose down` | Starts / stops PostgreSQL (data is kept) |
-| `docker compose down -v` | Stops PostgreSQL and **deletes** the data |
+| `docker compose up -d` / `docker compose down` | Starts / stops PostgreSQL and Mailpit (data is kept) |
+| `docker compose down -v` | Stops them and **deletes** the data |
 | `npm run db:migrate -- --name xxx` | Creates a migration from the schema and applies it |
 | `npm run db:deploy` | Applies the migrations not yet run |
 | `npm run db:status` | Shows the migration status |
@@ -150,9 +202,19 @@ mvnw.cmd spring-boot:run
 
 > If `./mvnw` returns `permission denied`, make the script executable with `chmod +x mvnw`.
 
-The server starts on <http://localhost:8080>. Since no route exists yet, this address shows a 404 error page ("Whitelabel Error Page"). That is expected: it confirms the server is running.
+The server starts on <http://localhost:8080>. Until the security configuration of [ADR 0001](docs/adr/0001-sign-in-password-and-email-link.md) is written, Spring Security's defaults protect every route: this address shows Spring's default login page, and the console prints a generated password. That is expected: it confirms the server is running.
 
 To stop it: `Ctrl + C`.
+
+## Running the frontend
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+The app opens on <http://localhost:5173>. In development, Vite forwards every `/api` request to the server on port 8080, so start the server first. Sign-in follows [ADR 0001](docs/adr/0001-sign-in-password-and-email-link.md): after the password, open the link sent by e-mail, which Mailpit shows on <http://localhost:8025>.
 
 ## Running the tests
 
@@ -181,6 +243,12 @@ server.port=9090
 
 The database connection settings come from `Server/.env` (see `.env.example`). A system environment variable takes precedence over `.env`.
 
+### E-mails in development
+
+`docker compose up -d` also starts [Mailpit](https://mailpit.axllent.org/), which catches every e-mail the server sends (sign-in links, activation…): nothing reaches a real mailbox. Read them on <http://localhost:8025>. The settings (`MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `APP_FRONTEND_URL`) are in `.env.example`.
+
+The session cookie is `Secure`: Chrome and Firefox accept it on `http://localhost`, Safari does not. If you develop with Safari, set `SESSION_COOKIE_SECURE=false` in your own `Server/.env`, never in production.
+
 ## Stack
 
 | Component   | Version |
@@ -191,4 +259,6 @@ The database connection settings come from `Server/.env` (see `.env.example`). A
 | Database    | PostgreSQL 17 (Docker) |
 | ORM         | Spring Data JPA / Hibernate 7.4 |
 | Migrations  | Prisma 7.10 |
+| Security    | Spring Security, Spring Session JDBC |
+| Mail (dev)  | Mailpit (Docker) |
 | Test database | H2 (in-memory) |

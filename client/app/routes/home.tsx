@@ -1,13 +1,19 @@
 import type { Route } from "./+types/home";
-import { Welcome } from "../welcome/welcome";
+import { useCurrentUser } from "~/features/auth/session";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "New React Router App" },
-    { name: "description", content: "Welcome to React Router!" },
+    { title: "Supply Chain Command Center" },
+    { name: "description", content: "Supply Chain Command Center" },
   ];
 }
 
 export default function Home() {
-  return <Welcome />;
+  const user = useCurrentUser();
+  return (
+    <section>
+      <h1 className="text-2xl font-semibold">Welcome, {user.firstName}</h1>
+      <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">The application's screens will appear here.</p>
+    </section>
+  );
 }
