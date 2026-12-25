@@ -10,6 +10,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import jakarta.persistence.Column;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
@@ -17,10 +18,14 @@ import java.time.Instant;
 /**
  * User account, mapped to the "users" table created by the Prisma migrations.
  *
- * <p>The site / region / supplier attachments are plain ids for now; they will become
+ * The site / region / supplier attachments are plain ids for now; they will become
  * {@code @ManyToOne} relations once the Site, Region and Supplier entities exist.
+ *
+ * {@code @DynamicUpdate} writes only the changed columns: saving a profile must not put back an old
+ * failure count or lock, which the sign-in writes without changing the version.
  */
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 public class User {
 
@@ -57,8 +62,6 @@ public class User {
 
     private Long createdByUserId;
 
-    // Set on the Java side: Hibernate always writes every column, so the database
-    // DEFAULT now() would never apply, and Prisma's @updatedAt does nothing in SQL.
     @CreationTimestamp
     @Column(updatable = false)
     private Instant createdAt;
@@ -66,7 +69,7 @@ public class User {
     @UpdateTimestamp
     private Instant updatedAt;
 
-    /** Optimistic locking (EF-USR-08). */
+    /** Optimistic locking */
     @Version
     private Long version;
 
@@ -98,6 +101,34 @@ public class User {
         this.status = UserStatus.ACTIVE;
         this.deactivatedAt = null;
         this.deactivationReason = null;
+    }
+
+    /** The user chose a first password. */
+    public void activate(String passwordHash) {
+        this.status = UserStatus.ACTIVE;
+        changePassword(passwordHash);
+    }
+
+    /** Also ends a lock: the user has just proved to own the mailbox. */
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+        this.passwordChangedAt = Instant.now();
+        this.failedLoginCount = 0;
+        this.lockedUntil = null;
+    }
+
+    /** Without a password, nobody can sign in to the account. */
+    public void clearPassword() {
+        this.passwordHash = null;
+    }
+
+    /** Only an ACTIVE account that is not locked may sign in (RG-ACC-05). */
+    public boolean maySignIn(Instant now) {
+        return status == UserStatus.ACTIVE && !isLocked(now);
+    }
+
+    public boolean isLocked(Instant now) {
+        return lockedUntil != null && lockedUntil.isAfter(now);
     }
 
     public Long getId() {

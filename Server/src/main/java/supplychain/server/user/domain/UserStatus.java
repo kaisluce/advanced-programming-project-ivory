@@ -1,6 +1,6 @@
 package supplychain.server.user.domain;
 
-/** Allowed values of users.status (CHECK ck_users_status). */
+/** Allowed values of users.status */
 public enum UserStatus {
     PENDING,
     ACTIVE,

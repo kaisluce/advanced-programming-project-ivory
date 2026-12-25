@@ -1,6 +1,6 @@
 package supplychain.server.user.domain;
 
-/** Allowed values of users.role (CHECK ck_users_role). */
+/** Allowed values of users.role */
 public enum Role {
     ADMIN,
     REGIONAL_PLANNER,
