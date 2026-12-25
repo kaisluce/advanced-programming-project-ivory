@@ -16,6 +16,21 @@ export function verifySignInLink(token: string): Promise<CurrentUser> {
   return apiRequest("/auth/mfa", { method: "POST", body: { token } });
 }
 
+/** First password of a new account, with the token of the activation link. */
+export function activateAccount(token: string, password: string): Promise<void> {
+  return apiRequest("/auth/activate", { method: "POST", body: { token, password } });
+}
+
+/** New password after a reset by an administrator, with the token of the link. */
+export function resetPassword(token: string, password: string): Promise<void> {
+  return apiRequest("/auth/reset-password", { method: "POST", body: { token, password } });
+}
+
+/** The signed-in user changes the password; the sessions in other browsers end. */
+export function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  return apiRequest("/auth/password", { method: "POST", body: { currentPassword, newPassword } });
+}
+
 export function getCurrentUser(): Promise<CurrentUser> {
   return apiRequest("/auth/me");
 }
