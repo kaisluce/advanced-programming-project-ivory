@@ -47,7 +47,7 @@ Errors are ProblemDetail bodies (RFC 9457, SEC-08). Every 401 of this API has **
 
 ### Step 1 – e-mail and password
 
-- Spring Security `AuthenticationManager` with a `DaoAuthenticationProvider` and a `UserDetailsService` that loads the user by e-mail, case-insensitive. For an unknown e-mail, `DaoAuthenticationProvider` still checks the password against a dummy hash, so the response time stays comparable (SEC-09).
+- `AuthService` loads the user by e-mail, case-insensitive, and checks the password with the `PasswordEncoder`. For an unknown e-mail, it still checks the password against a dummy hash, so the response time stays comparable (SEC-09).
 - Password encoder (SEC-01): a `DelegatingPasswordEncoder` whose default is bcrypt with cost 12. The `{bcrypt}` prefix stored with each hash allows a later switch to Argon2id without resetting every password.
 - Only an `ACTIVE` account whose `locked_until` is empty or past may sign in (RG-ACC-05).
 - **Wrong password:** `failed_login_count + 1` and audit `LOGIN_FAILURE`. After `security.lockout.failures` (5) failures within `security.lockout.window.minutes` (15): `locked_until = now + security.lockout.duration.minutes` (15), audit `ACCOUNT_LOCKED`, SECURITY alert (EF-AUD-05).
@@ -86,9 +86,9 @@ Errors are ProblemDetail bodies (RFC 9457, SEC-08). Every 401 of this API has **
 
 | Package | Content |
 |---------|---------|
-| `security.config` | `SecurityFilterChain`, `PasswordEncoder`, `AuthenticationManager`, entry point and access-denied handler |
-| `security.authentication` | auth controller, authentication service, e-mail token service, `AccountToken` entity and repository, request and response records, `UserDetailsService` |
-| `security.lockout` | failure counting, account lock, IP limit |
+| `auth.config` | `SecurityFilterChain`, `PasswordEncoder`, absolute session timeout |
+| `auth.controller`, `auth.service`, `auth.domain`, `auth.repository`, `auth.dto`, `auth.exception` | auth controller, authentication, e-mail token and session services, `AccountToken` entity and repository, request and response records, 401 / 403 / 503 bodies |
+| `auth.service.LoginAttemptService` | failure counting, account lock, IP limit |
 | `user` | `User` entity and `UserRepository`, which already exist (to move into `user.domain` and `user.repository`) |
 | `common.notification` | `NotificationPort` and its e-mail adapter (`JavaMailSender`), as in the component diagram |
 | `audit` | recording of the security events |
