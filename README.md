@@ -39,6 +39,7 @@ This README covers the **server**: a Spring Boot application that has just been 
 │   ├── Cahier_des_charges_SCCC.md   # Specification
 │   ├── The Project.pdf              # Course subject
 │   ├── adr/                         # Architecture decision records
+│   ├── openapi/                     # API contract (sign-in routes)
 │   └── uml/                         # PlantUML sources and PNG exports
 └── README.md
 ```
