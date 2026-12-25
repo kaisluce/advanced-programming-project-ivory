@@ -1,4 +1,4 @@
-package supplychain.server.user;
+package supplychain.server.user.domain;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

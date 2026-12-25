@@ -1,4 +1,4 @@
-package supplychain.server.user;
+package supplychain.server.user.service;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -6,9 +6,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import supplychain.server.user.domain.Role;
+import supplychain.server.user.domain.User;
+import supplychain.server.user.domain.UserStatus;
 import supplychain.server.user.dto.CreateUserRequest;
 import supplychain.server.user.dto.UpdateUserRequest;
 import supplychain.server.user.dto.UserResponse;
+import supplychain.server.user.repository.UserRepository;
 
 @Service
 @Transactional(readOnly = true)

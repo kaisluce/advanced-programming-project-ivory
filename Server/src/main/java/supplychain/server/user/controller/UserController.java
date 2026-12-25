@@ -1,4 +1,4 @@
-package supplychain.server.user;
+package supplychain.server.user.controller;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -14,10 +14,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import supplychain.server.user.domain.Role;
+import supplychain.server.user.domain.UserStatus;
 import supplychain.server.user.dto.CreateUserRequest;
 import supplychain.server.user.dto.DeactivateUserRequest;
 import supplychain.server.user.dto.UpdateUserRequest;
 import supplychain.server.user.dto.UserResponse;
+import supplychain.server.user.service.UserService;
 
 
 @RestController

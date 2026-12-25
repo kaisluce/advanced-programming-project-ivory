@@ -1,6 +1,6 @@
 package supplychain.server.user.dto;
 
-import supplychain.server.user.Role;
+import supplychain.server.user.domain.Role;
 
 /**
  * Body of PUT /api/users/{id} (EF-USR-03).

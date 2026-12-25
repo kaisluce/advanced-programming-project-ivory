@@ -1,6 +1,6 @@
 package supplychain.server.user.dto;
 
-import supplychain.server.user.Role;
+import supplychain.server.user.domain.Role;
 
 /** Body of POST /api/users (EF-USR-02). Only one of siteId / regionId / supplierId, depending on the role. */
 public record CreateUserRequest(
