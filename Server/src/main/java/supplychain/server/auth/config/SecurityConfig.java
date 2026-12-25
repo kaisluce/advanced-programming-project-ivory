@@ -34,7 +34,8 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf", "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST,
-                                "/api/v1/auth/login", "/api/v1/auth/mfa", "/api/v1/auth/mfa/resend").permitAll()
+                                "/api/v1/auth/login", "/api/v1/auth/mfa", "/api/v1/auth/mfa/resend",
+                                "/api/v1/auth/activate", "/api/v1/auth/reset-password").permitAll()
                         // UC2: only the administrators manage the users.
                         .requestMatchers("/api/users/**", "/api/v1/users/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

@@ -19,10 +19,12 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import supplychain.server.audit.domain.Actor;
 import supplychain.server.auth.domain.AuthenticatedUser;
+import supplychain.server.auth.service.AccountService;
 import supplychain.server.auth.service.ClientIp;
 import supplychain.server.user.domain.Role;
 import supplychain.server.user.domain.UserStatus;
 import supplychain.server.user.dto.CreateUserRequest;
+import supplychain.server.user.dto.CreatedUserResponse;
 import supplychain.server.user.dto.DeactivateUserRequest;
 import supplychain.server.user.dto.UpdateUserRequest;
 import supplychain.server.user.dto.UserResponse;
@@ -34,9 +36,11 @@ import supplychain.server.user.service.UserService;
 public class UserController {
 
     private final UserService userService;
+    private final AccountService accountService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, AccountService accountService) {
         this.userService = userService;
+        this.accountService = accountService;
     }
 
     /** GET /api/users?q=dupont&role=PHARMACIST&status=ACTIVE&siteId=3&page=0&size=20 */
@@ -57,12 +61,12 @@ public class UserController {
         return userService.get(id);
     }
 
-    /** POST /api/users: creates a PENDING account. */
+    /** POST /api/users: creates a PENDING account and sends the activation link. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public UserResponse create(@RequestBody @Valid CreateUserRequest body,
-                               @AuthenticationPrincipal AuthenticatedUser admin, HttpServletRequest request) {
-        return userService.create(body, actor(admin, request));
+    public CreatedUserResponse create(@RequestBody @Valid CreateUserRequest body,
+                                      @AuthenticationPrincipal AuthenticatedUser admin, HttpServletRequest request) {
+        return accountService.createUser(body, actor(admin, request));
     }
 
     /** PUT /api/users/42: the body carries the version read by the client */
@@ -84,6 +88,21 @@ public class UserController {
     public UserResponse reactivate(@PathVariable Long id,
                                    @AuthenticationPrincipal AuthenticatedUser admin, HttpServletRequest request) {
         return userService.reactivate(id, actor(admin, request));
+    }
+
+    /** POST /api/users/42/activation-link: sends the link of a PENDING account again */
+    @PostMapping("/{id}/activation-link")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void sendActivationLink(@PathVariable Long id) {
+        accountService.sendActivationLink(id);
+    }
+
+    /** POST /api/users/42/password-reset: invalidates the password and sends a link to choose another */
+    @PostMapping("/{id}/password-reset")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@PathVariable Long id, @AuthenticationPrincipal AuthenticatedUser admin,
+                              HttpServletRequest request) {
+        accountService.requestPasswordReset(id, admin, ClientIp.of(request));
     }
 
     private Actor actor(AuthenticatedUser admin, HttpServletRequest request) {

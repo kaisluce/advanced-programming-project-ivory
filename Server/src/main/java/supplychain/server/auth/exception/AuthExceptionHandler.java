@@ -42,6 +42,11 @@ public class AuthExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "The request was refused.");
     }
 
+    @ExceptionHandler({WeakPasswordException.class, WrongCurrentPasswordException.class})
+    public ProblemDetail handleRefusedPassword(RuntimeException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
     @ExceptionHandler(MailUnavailableException.class)
     public ProblemDetail handleMailUnavailable(MailUnavailableException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
