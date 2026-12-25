@@ -2,7 +2,7 @@
 
 Advanced Programming project (M2).
 
-This README covers the **server**: a Spring Boot application that has just been initialised and does not define any route yet.
+This README covers the **server**: a Spring Boot application. The sign-in (`/api/v1/auth`) and user (`/api/users`) routes are available.
 
 ## Structure
 
@@ -51,7 +51,7 @@ The backend is organised by domain, following the target architecture of the spe
 ```
 supplychain.server
 ├── common          exception (business exceptions, ProblemDetail handler), pagination, correlation
-├── security        config, authentication, authorization, scope, lockout
+├── auth            sign-in, sessions, account links, access rules (UC0)
 ├── user            users and roles (UC2)
 ├── referencedata   regions, sites, products, batches, suppliers, transport (UC4)
 ├── stock           stock visibility and movements (UC3, UC14)
