@@ -17,7 +17,8 @@ This README covers the **server**: a Spring Boot application that has just been 
 │   ├── prisma.config.ts
 │   ├── prisma/
 │   │   ├── schema.prisma    # Tables, keys and indexes
-│   │   └── migrations/      # 0_init (reference SQL schema), then generated migrations
+│   │   ├── migrations/      # 0_init (reference SQL schema), then generated migrations
+│   │   └── seed/            # Fictional accounts, development only
 │   └── src/
 │       ├── main/java/supplychain/server/   # One package per domain (see below)
 │       ├── main/resources/application.properties
@@ -115,7 +116,10 @@ cp .env.example .env        # optional if the defaults are fine
 docker compose up -d        # starts PostgreSQL and Mailpit
 npm install                 # installs Prisma
 npm run db:deploy           # applies the existing migrations
+npm run db:seed             # optional: fictional accounts, development only
 ```
+
+The seeded accounts and their shared password are listed at the top of `prisma/seed/dev-accounts.sql`. Never run it on a deployed database.
 
 ### Changing the schema
 
@@ -179,6 +183,7 @@ Run from `Server/`:
 | `npm run db:deploy` | Applies the migrations not yet run |
 | `npm run db:status` | Shows the migration status |
 | `npm run db:reset` | Empties the database and replays every migration |
+| `npm run db:seed` | Creates the development accounts, or puts them back in their initial state |
 | `npm run db:format` | Formats `schema.prisma` |
 | `npm run db:studio` | Opens Prisma Studio to browse the data |
 
