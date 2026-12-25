@@ -206,6 +206,12 @@ cd Server
 mvnw.cmd spring-boot:run
 ```
 
+To run with the `dev` profile (session cookie accepted by Safari on `http://localhost`, detailed Spring Security logs), add the option below. It changes settings only, never the security rules, and must not be used on a deployed server.
+
+```bash
+./mvnw spring-boot:run "-Dspring-boot.run.profiles=dev"
+```
+
 > If `./mvnw` returns `permission denied`, make the script executable with `chmod +x mvnw`.
 
 The server starts on <http://localhost:8080>. Until the security configuration of [ADR 0001](docs/adr/0001-sign-in-password-and-email-link.md) is written, Spring Security's defaults protect every route: this address shows Spring's default login page, and the console prints a generated password. That is expected: it confirms the server is running.
@@ -253,7 +259,7 @@ The database connection settings come from `Server/.env` (see `.env.example`). A
 
 `docker compose up -d` also starts [Mailpit](https://mailpit.axllent.org/), which catches every e-mail the server sends (sign-in links, activation…): nothing reaches a real mailbox. Read them on <http://localhost:8025>. The settings (`MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `APP_FRONTEND_URL`) are in `.env.example`.
 
-The session cookie is `Secure`: Chrome and Firefox accept it on `http://localhost`, Safari does not. If you develop with Safari, set `SESSION_COOKIE_SECURE=false` in your own `Server/.env`, never in production.
+The session cookie is `Secure`: Chrome and Firefox accept it on `http://localhost`, Safari does not. If you develop with Safari, run the server with the `dev` profile, or set `SESSION_COOKIE_SECURE=false` in your own `Server/.env`, never in production.
 
 ## Stack
 
