@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 import { Alert } from "./ui/Alert";
 import { Button } from "./ui/Button";
 
@@ -18,6 +19,9 @@ export function AppShell({ userName, onSignOut, signOutFailed, children }: AppSh
           <span className="font-semibold">Supply Chain Command Center</span>
           <div className="flex items-center gap-3">
             <span className="text-sm text-gray-600 dark:text-gray-400">{userName}</span>
+            <Link to="/account/password" className="text-sm text-blue-600 hover:underline dark:text-blue-400">
+              Change password
+            </Link>
             <Button type="button" variant="secondary" onClick={onSignOut}>
               Sign out
             </Button>

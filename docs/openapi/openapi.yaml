@@ -1,0 +1,451 @@
+openapi: 3.1.0
+info:
+  title: Supply Chain Command Center API
+  version: 0.1.0
+  description: |
+    Contract of the sign-in routes, taken from
+    [ADR 0001](../adr/0001-sign-in-password-and-email-link.md).
+    Written by hand before the implementation: the server must match it.
+
+    Sign-in takes two steps in the same browser: e-mail and password
+    (`POST /auth/login`), then the single-use token received by e-mail (`POST /auth/mfa`).
+
+    Every `POST` carries the value of the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN`
+    header (SEC-03). Call `GET /auth/csrf` first when the cookie is missing.
+servers:
+  - url: /api/v1
+    description: Same origin as the frontend (Vite proxy in development, reverse proxy in production)
+tags:
+  - name: Authentication
+    description: Sign-in, current user and sign-out (UC0)
+
+# Deny by default (RG-ACC-01): an open route says so with its own "security".
+security:
+  - sessionCookie: []
+
+paths:
+  /auth/csrf:
+    get:
+      tags: [Authentication]
+      operationId: getCsrfToken
+      summary: Get the CSRF cookie
+      security: []
+      responses:
+        "204":
+          description: The `XSRF-TOKEN` cookie is set.
+          headers:
+            Set-Cookie:
+              description: "`XSRF-TOKEN`, readable by the frontend (not `HttpOnly`)."
+              schema:
+                type: string
+              example: XSRF-TOKEN=1f0c7a52-6d0e-4b53-9a3e-2f4b8c1d7e60; Path=/
+
+  /auth/login:
+    post:
+      tags: [Authentication]
+      operationId: login
+      summary: "Step 1: check the e-mail and password, then send the sign-in link"
+      description: |
+        On success the session is only "second factor pending": `GET /auth/me` still answers 401.
+        The session gets a new id, and any earlier sign-in link of this user stops working.
+      security:
+        - csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "202":
+          $ref: "#/components/responses/SignInPending"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/MailUnavailable"
+
+  /auth/mfa/resend:
+    post:
+      tags: [Authentication]
+      operationId: resendSignInLink
+      summary: Send a new sign-in link
+      description: |
+        Needs the session of a pending sign-in, otherwise 401. The previous link stops working.
+        At most one e-mail per `token.mfa.resend.cooldown.seconds` (60 by default), otherwise 429.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "202":
+          $ref: "#/components/responses/SignInPending"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/MailUnavailable"
+
+  /auth/mfa:
+    post:
+      tags: [Authentication]
+      operationId: verifySignInLink
+      summary: "Step 2: complete the sign-in with the token of the link"
+      description: |
+        The token must be live and belong to the sign-in pending in this session. After
+        `token.mfa.max-attempts` failures (5 by default), the user starts again from step 1.
+        On success the session is authenticated and gets a new id.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MfaRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/CurrentUser"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /auth/activate:
+    post:
+      tags: [Authentication]
+      operationId: activateAccount
+      summary: Choose the first password of a new account
+      description: The account becomes ACTIVE; the user then signs in (EF-AUTH-04, ADR 0002).
+      security:
+        - csrfHeader: []
+      requestBody:
+        $ref: "#/components/requestBodies/SetPassword"
+      responses:
+        "204":
+          description: Password saved.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /auth/reset-password:
+    post:
+      tags: [Authentication]
+      operationId: resetPassword
+      summary: Choose a new password after a reset by an administrator
+      description: The user then signs in with it (EF-AUTH-05, ADR 0002).
+      security:
+        - csrfHeader: []
+      requestBody:
+        $ref: "#/components/requestBodies/SetPassword"
+      responses:
+        "204":
+          description: Password saved.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /auth/password:
+    post:
+      tags: [Authentication]
+      operationId: changePassword
+      summary: Change the password of the signed-in user
+      description: The sessions of the user in other browsers end; this one goes on (EF-AUTH-08).
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword:
+                  type: string
+                  format: password
+                  maxLength: 128
+                newPassword:
+                  type: string
+                  format: password
+                  minLength: 12
+                  maxLength: 128
+      responses:
+        "204":
+          description: Password changed.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /auth/me:
+    get:
+      tags: [Authentication]
+      operationId: getCurrentUser
+      summary: Get the signed-in user
+      responses:
+        "200":
+          $ref: "#/components/responses/CurrentUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      operationId: logout
+      summary: Sign out
+      description: Invalidates the session on the server; reusing the old cookie gives 401 (EF-AUTH-02).
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Signed out.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: SESSION
+      description: "Spring Session cookie: `HttpOnly`, `Secure`, `SameSite=Strict` (SEC-02)."
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-XSRF-TOKEN
+      description: Raw value of the `XSRF-TOKEN` cookie.
+
+  requestBodies:
+    SetPassword:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/SetPasswordRequest"
+
+  schemas:
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+          description: Not case-sensitive.
+          examples: [pharmacist@supplychain.example]
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 128
+          examples: [Solvana-Dev-2026]
+
+    MfaRequest:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{43}$"
+          description: Token of the link, 32 random bytes in Base64url without padding.
+          examples: [AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8]
+
+    SetPasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [token, password]
+      properties:
+        token:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{43}$"
+          description: Token of the link.
+        password:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 128
+          description: Common passwords are refused with 400; `detail` gives the reason.
+
+    PendingSignIn:
+      type: object
+      required: [expiresAt]
+      properties:
+        expiresAt:
+          type: string
+          format: date-time
+          description: Instant (UTC) after which the link no longer works.
+          examples: ["2026-12-25T20:10:00Z"]
+
+    CurrentUser:
+      type: object
+      description: Never holds the password hash, the login counters or a token.
+      required: [id, email, firstName, lastName, role, siteId, regionId, supplierId]
+      properties:
+        id:
+          type: integer
+          format: int64
+          examples: [3]
+        email:
+          type: string
+          format: email
+          examples: [pharmacist@supplychain.example]
+        firstName:
+          type: string
+          examples: [Fiona]
+        lastName:
+          type: string
+          examples: [Pharmacist]
+        role:
+          $ref: "#/components/schemas/Role"
+        siteId:
+          type: [integer, "null"]
+          format: int64
+          description: Set for a PHARMACIST only.
+          examples: [2]
+        regionId:
+          type: [integer, "null"]
+          format: int64
+          description: Set for a REGIONAL_PLANNER only.
+          examples: [null]
+        supplierId:
+          type: [integer, "null"]
+          format: int64
+          description: Set for a PARTNER only.
+          examples: [null]
+
+    Role:
+      type: string
+      enum: [ADMIN, REGIONAL_PLANNER, PHARMACIST, QUALITY_OFFICER, PARTNER]
+
+    ProblemDetail:
+      type: object
+      description: Error body (RFC 9457, SEC-08). Never holds a stack trace, an SQL message or a class name.
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        errors:
+          type: array
+          description: Wrong fields of the request (some 400 answers only). Never repeats the values sent.
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+      additionalProperties: true
+
+  responses:
+    SignInPending:
+      description: The sign-in link was sent by e-mail.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/PendingSignIn"
+    CurrentUser:
+      description: The signed-in user.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/CurrentUser"
+    BadRequest:
+      description: Missing, malformed or unknown field.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            title: Bad Request
+            status: 400
+            detail: The request is not valid.
+    Unauthorized:
+      description: |
+        Same body whatever the cause: unknown e-mail, wrong password, account pending, inactive
+        or locked, bad token, no session (EF-AUTH-07, SEC-09).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            title: Unauthorized
+            status: 401
+            detail: Authentication failed.
+    Forbidden:
+      description: Missing or wrong CSRF token.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            title: Forbidden
+            status: 403
+            detail: The request was refused.
+    TooManyRequests:
+      description: Too many attempts, or a new link asked for too soon (SEC-10).
+      headers:
+        Retry-After:
+          description: Seconds to wait before trying again.
+          required: true
+          schema:
+            type: integer
+            minimum: 0
+          example: 60
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            title: Too Many Requests
+            status: 429
+            detail: Too many attempts. Try again later.
+    MailUnavailable:
+      description: The e-mail could not be sent; the token is revoked and the user can try again.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetail"
+          example:
+            title: Service Unavailable
+            status: 503
+            detail: The sign-in e-mail could not be sent.

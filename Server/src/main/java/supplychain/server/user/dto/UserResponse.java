@@ -1,8 +1,8 @@
 package supplychain.server.user.dto;
 
-import supplychain.server.user.Role;
-import supplychain.server.user.User;
-import supplychain.server.user.UserStatus;
+import supplychain.server.user.domain.Role;
+import supplychain.server.user.domain.User;
+import supplychain.server.user.domain.UserStatus;
 
 import java.time.Instant;
 

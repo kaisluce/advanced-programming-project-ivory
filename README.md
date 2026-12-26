@@ -2,7 +2,7 @@
 
 Advanced Programming project (M2).
 
-This README covers the **server**: a Spring Boot application that has just been initialised and does not define any route yet.
+This README covers the **server**: a Spring Boot application. The sign-in (`/api/v1/auth`) and user (`/api/users`) routes are available.
 
 ## Structure
 
@@ -17,7 +17,8 @@ This README covers the **server**: a Spring Boot application that has just been 
 │   ├── prisma.config.ts
 │   ├── prisma/
 │   │   ├── schema.prisma    # Tables, keys and indexes
-│   │   └── migrations/      # 0_init (reference SQL schema), then generated migrations
+│   │   ├── migrations/      # 0_init (reference SQL schema), then generated migrations
+│   │   └── seed/            # Fictional accounts, development only
 │   └── src/
 │       ├── main/java/supplychain/server/   # One package per domain (see below)
 │       ├── main/resources/application.properties
@@ -38,6 +39,7 @@ This README covers the **server**: a Spring Boot application that has just been 
 │   ├── Cahier_des_charges_SCCC.md   # Specification
 │   ├── The Project.pdf              # Course subject
 │   ├── adr/                         # Architecture decision records
+│   ├── openapi/                     # API contract (sign-in routes)
 │   └── uml/                         # PlantUML sources and PNG exports
 └── README.md
 ```
@@ -49,7 +51,7 @@ The backend is organised by domain, following the target architecture of the spe
 ```
 supplychain.server
 ├── common          exception (business exceptions, ProblemDetail handler), pagination, correlation
-├── security        config, authentication, authorization, scope, lockout
+├── auth            sign-in, sessions, account links, access rules (UC0)
 ├── user            users and roles (UC2)
 ├── referencedata   regions, sites, products, batches, suppliers, transport (UC4)
 ├── stock           stock visibility and movements (UC3, UC14)
@@ -115,7 +117,10 @@ cp .env.example .env        # optional if the defaults are fine
 docker compose up -d        # starts PostgreSQL and Mailpit
 npm install                 # installs Prisma
 npm run db:deploy           # applies the existing migrations
+npm run db:seed             # optional: fictional accounts, development only
 ```
+
+The seeded accounts and their shared password are listed at the top of `prisma/seed/dev-accounts.sql`. Never run it on a deployed database.
 
 ### Changing the schema
 
@@ -179,6 +184,7 @@ Run from `Server/`:
 | `npm run db:deploy` | Applies the migrations not yet run |
 | `npm run db:status` | Shows the migration status |
 | `npm run db:reset` | Empties the database and replays every migration |
+| `npm run db:seed` | Creates the development accounts, or puts them back in their initial state |
 | `npm run db:format` | Formats `schema.prisma` |
 | `npm run db:studio` | Opens Prisma Studio to browse the data |
 
@@ -198,6 +204,12 @@ cd Server
 ```powershell
 cd Server
 mvnw.cmd spring-boot:run
+```
+
+To run with the `dev` profile (session cookie accepted by Safari on `http://localhost`, detailed Spring Security logs), add the option below. It changes settings only, never the security rules, and must not be used on a deployed server.
+
+```bash
+./mvnw spring-boot:run "-Dspring-boot.run.profiles=dev"
 ```
 
 > If `./mvnw` returns `permission denied`, make the script executable with `chmod +x mvnw`.
@@ -247,7 +259,7 @@ The database connection settings come from `Server/.env` (see `.env.example`). A
 
 `docker compose up -d` also starts [Mailpit](https://mailpit.axllent.org/), which catches every e-mail the server sends (sign-in links, activation…): nothing reaches a real mailbox. Read them on <http://localhost:8025>. The settings (`MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `APP_FRONTEND_URL`) are in `.env.example`.
 
-The session cookie is `Secure`: Chrome and Firefox accept it on `http://localhost`, Safari does not. If you develop with Safari, set `SESSION_COOKIE_SECURE=false` in your own `Server/.env`, never in production.
+The session cookie is `Secure`: Chrome and Firefox accept it on `http://localhost`, Safari does not. If you develop with Safari, run the server with the `dev` profile, or set `SESSION_COOKIE_SECURE=false` in your own `Server/.env`, never in production.
 
 ## Stack
 
