@@ -1,0 +1,44 @@
+@startuml seq0-sign-in
+title Sequence diagram — Sign-in: password, then single-use link sent by e-mail (ADR 0001)
+autonumber
+
+actor "User" as U
+participant "Frontend\n(React)" as F
+participant "Auth API\n(security.authentication)" as A
+database "PostgreSQL" as DB
+participant "Mail service\n(Mailpit in dev)" as M
+
+== Step 1 — e-mail and password ==
+U -> F : types e-mail and password
+F -> A : POST /api/v1/auth/login {email, password}\n+ X-XSRF-TOKEN
+A -> DB : load user by e-mail (case-insensitive)
+alt unknown e-mail, wrong password, account not ACTIVE or locked
+  A -> DB : failed_login_count + 1 (lock after 5),\naudit LOGIN_FAILURE
+  A --> F : 401 ProblemDetail (same body for every cause)
+  F --> U : "Incorrect e-mail or password"
+else password correct
+  A -> DB : failed_login_count = 0
+  A -> A : new session id,\nsession = "second factor pending"
+  A -> DB : revoke previous MFA_CODE token,\ninsert SHA-256(token), expires in 10 min
+  A -> M : e-mail with {frontend}/login/verify#token=…
+  A --> F : 202 {expiresAt}
+  F --> U : "Check your e-mail"
+end
+
+== Step 2 — link from the e-mail ==
+U -> M : opens the e-mail, clicks the link
+U -> F : /login/verify#token=… (same browser)
+F -> F : reads the token, removes it from the address bar
+F -> A : POST /api/v1/auth/mfa {token}
+A -> DB : find token by SHA-256(token)
+alt valid, unused, not expired, same user as the pending session
+  A -> DB : used_at = now, last_login_at = now,\naudit LOGIN_SUCCESS
+  A -> A : new session id, SecurityContext saved,\nidle timeout 30 min, absolute 8 h
+  A --> F : 200 current user
+  F --> U : home page
+else invalid, used, expired or other session
+  A -> DB : audit MFA_FAILURE\n(pending sign-in dropped after 5 failures)
+  A --> F : 401 ProblemDetail
+  F --> U : "Link invalid or expired, sign in again"
+end
+@enduml
