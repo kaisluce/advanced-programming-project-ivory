@@ -1,8 +1,8 @@
-package supplychain.service;
+package supplychain.server.referencedata.service;
 
 import org.springframework.stereotype.Service;
-import supplychain.model.Batch;
-import supplychain.repository.BatchesRepository;
+import supplychain.server.referencedata.domain.Batch;
+import supplychain.server.referencedata.repository.BatchesRepository;
 
 import java.util.List;
 import java.util.Optional;

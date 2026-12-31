@@ -1,10 +1,10 @@
-package supplychain.controller;
+package supplychain.server.stock.controller;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
-import supplychain.dto.StockLineResponse;
-import supplychain.service.StocksService;
+import supplychain.server.stock.dto.StockLineResponse;
+import supplychain.server.stock.service.StocksService;
 
 import java.util.List;
 

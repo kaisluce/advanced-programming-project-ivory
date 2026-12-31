@@ -1,7 +1,7 @@
-package supplychain.repository;
+package supplychain.server.referencedata.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import supplychain.model.Product;
+import supplychain.server.referencedata.domain.Product;
 import java.util.Optional;
 
 public interface ProductsRepository extends JpaRepository<Product, Long> {

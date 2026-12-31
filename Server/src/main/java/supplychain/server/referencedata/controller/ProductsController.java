@@ -1,11 +1,11 @@
-package supplychain.controller;
+package supplychain.server.referencedata.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
-import supplychain.model.Product;
-import supplychain.service.ProductsService;
+import supplychain.server.referencedata.domain.Product;
+import supplychain.server.referencedata.service.ProductsService;
 import java.util.List;
 import java.util.Optional;
 

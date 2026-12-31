@@ -1,4 +1,4 @@
-package supplychain.dto;
+package supplychain.server.stock.dto;
 
 import java.time.LocalDate;
 

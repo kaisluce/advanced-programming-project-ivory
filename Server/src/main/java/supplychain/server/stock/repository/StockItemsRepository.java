@@ -1,7 +1,7 @@
-package supplychain.repository;
+package supplychain.server.stock.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import supplychain.model.StockItem;
+import supplychain.server.stock.domain.StockItem;
 
 import java.util.List;
 

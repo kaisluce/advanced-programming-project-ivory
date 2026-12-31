@@ -1,8 +1,8 @@
-package supplychain.service;
+package supplychain.server.stock.service;
 
 import org.springframework.stereotype.Service;
-import supplychain.model.StockItem;
-import supplychain.repository.StockItemsRepository;
+import supplychain.server.stock.domain.StockItem;
+import supplychain.server.stock.repository.StockItemsRepository;
 
 import java.util.List;
 import java.util.Optional;

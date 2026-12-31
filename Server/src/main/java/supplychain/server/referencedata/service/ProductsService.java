@@ -1,8 +1,8 @@
-package supplychain.service;
+package supplychain.server.referencedata.service;
 
 import org.springframework.stereotype.Service;
-import supplychain.model.Product;
-import supplychain.repository.ProductsRepository;
+import supplychain.server.referencedata.domain.Product;
+import supplychain.server.referencedata.repository.ProductsRepository;
 import java.util.List;
 import java.util.Optional;
 

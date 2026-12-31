@@ -1,12 +1,15 @@
-package supplychain.service;
+package supplychain.server.stock.service;
 
 import org.springframework.stereotype.Service;
-import supplychain.dto.StockLineResponse;
-import supplychain.exception.SiteNotFoundException;
-import supplychain.model.Batch;
-import supplychain.model.Stock;
-import supplychain.model.StockItem;
-import supplychain.repository.StocksRepository;
+import supplychain.server.referencedata.service.BatchesService;
+import supplychain.server.referencedata.service.SitesService;
+import supplychain.server.stock.dto.StockLineResponse;
+import supplychain.server.referencedata.exception.SiteNotFoundException;
+import supplychain.server.referencedata.domain.Batch;
+import supplychain.server.stock.domain.Stock;
+import supplychain.server.stock.domain.StockItem;
+import supplychain.server.stock.repository.StocksRepository;
+import supplychain.server.referencedata.service.ProductsService;
 
 import java.time.LocalDate;
 import java.util.ArrayList;

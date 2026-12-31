@@ -1,4 +1,4 @@
-package supplychain.model;
+package supplychain.server.stock.domain;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
