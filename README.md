@@ -2,7 +2,7 @@
 
 Advanced Programming project (M2).
 
-This README covers the **server**: a Spring Boot application. The sign-in (`/api/v1/auth`) and user (`/api/users`) routes are available.
+This README covers the **server**: a Spring Boot application. The sign-in (`/api/v1/auth`) and user (`/api/users`) routes are available: see the [API documentation](docs/openapi/README.md).
 
 ## Structure
 
@@ -39,7 +39,7 @@ This README covers the **server**: a Spring Boot application. The sign-in (`/api
 │   ├── Cahier_des_charges_SCCC.md   # Specification
 │   ├── The Project.pdf              # Course subject
 │   ├── adr/                         # Architecture decision records
-│   ├── openapi/                     # API contract (sign-in routes)
+│   ├── openapi/                     # API contract, readable on GitHub (see its README)
 │   └── uml/                         # PlantUML sources and PNG exports
 └── README.md
 ```
