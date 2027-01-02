@@ -34,4 +34,36 @@ public class StockTests extends ApiTest {
         assertThat(response.getContentAsString()).contains("\"availableQuantity\":40");
     }
 
+    /**
+     * EF-STK-01: a quality officer can view the stock of any site, batch by batch.
+     * Scenario: trying to get the stock of an existing site while authenticated as a quality officer.
+     * Called endpoint: /sites/{siteId}/stock
+     * Expected results: status 200, the lines of the site stock
+     */
+    @Test
+    void getSiteStockByIdAsQualityOfficer() throws Exception {
+
+        Browser qualityOfficer = signedIn(createUser(Role.QUALITY_OFFICER, UserStatus.ACTIVE));
+
+        MockHttpServletResponse response = qualityOfficer.get(STOCK_SITE_BY_ID_ENDPOINT.formatted("900001"));
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(response.getContentAsString()).contains("\"availableQuantity\":40");
+    }
+
+    /**
+     * Scenario: trying to get the stock of an existing site while authenticated as a partner.
+     * Called endpoint: /sites/{siteId}/stock
+     * Expected results: status 403, no stock line returned
+     */
+    @Test
+    void refusesSiteStockToAPartner() throws Exception {
+
+        Browser partner = signedIn(createUser(Role.PARTNER, UserStatus.ACTIVE));
+
+        MockHttpServletResponse response = partner.get(STOCK_SITE_BY_ID_ENDPOINT.formatted("900001"));
+
+        assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(response.getContentAsString()).doesNotContain("availableQuantity");
+    }
 }
