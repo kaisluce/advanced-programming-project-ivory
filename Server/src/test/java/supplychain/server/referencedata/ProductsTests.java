@@ -226,10 +226,4 @@ public class ProductsTests extends ApiTest {
         assertThat(productsRepository.findById(product.getId()))
                 .hasValueSatisfying(found -> assertThat(found.getActive()).isFalse());
     }
-
-    /**
-     * EF-STK-01: Being able to get the stock from any site per batch as an admin
-     * Scenario: trying to get the stock of a site
-     * Called method:
-     */
 }
