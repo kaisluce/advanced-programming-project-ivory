@@ -2,6 +2,8 @@ package supplychain.server.referencedata.domain;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "sites")
@@ -31,7 +33,8 @@ public class Site {
     @Column(length = 100)
     private String city;
 
-    @Column(name = "country_code", nullable = false, columnDefinition = "bpchar(2)")
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "country_code", nullable = false, length = 2)
     private String countryCode;
 
     @Column(nullable = false)
